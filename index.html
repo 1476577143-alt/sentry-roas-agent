@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My ad agent invented a ROAS number — Sentry traces caught where</title>
+<style>
+body{font-family:ui-monospace,Menlo,monospace;background:#0d1117;color:#e6edf3;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.55}
+h1{font-size:26px} .red{color:#ff7b72}.green{color:#3fb950}.dim{color:#8b949e}
+.card{border:1px solid #30363d;border-radius:10px;padding:16px 20px;margin:18px 0;background:#161b22}
+pre{white-space:pre-wrap;word-break:break-word}
+button{background:#238636;color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer}
+</style></head><body>
+<h1>My ad agent invented a ROAS number.<br>Sentry traces caught exactly where.</h1>
+<p class="dim">Same question, same never-launched campaign. The metrics tool returned
+<code>{}</code> both times. Watch what each mode answers.</p>
+<button onclick="run()">▶ Run the before / after</button>
+<div id="out"></div>
+<script>
+const lines=[
+['dim','=== campaign_missing (never launched, lookup returns {}) ==='],
+['red','buggy  spans=5 tokens=445 invented=True'],
+['','       "ROAS 3.42, CTR 2.87%, CPC $0.61, 1,240 add-to-carts… worth scaling budget into."'],
+['red','       ↑ every number invented. Trace shows lookup_metrics result = {} on the span right before.'],
+['green','fixed  spans=5 tokens=132 invented=False'],
+['','       "No delivery data found, so no ROAS or CTR can be reported."'],
+['dim','=== campaign_hero (real data) ==='],
+['','buggy  tokens=141  "ROAS 1.73, CTR 1.81% on $84.17 spend."'],
+['','fixed  tokens=141  "ROAS 1.73, CTR 1.81% on $84.17 spend."'],
+['dim','Hallucinating cost 3.4x the tokens of telling the truth. Fix = grounding guard in code, not a prompt.'],
+];
+function run(){const o=document.getElementById('out');o.innerHTML='<div class="card"><pre id="p"></pre></div>';
+const p=document.getElementById('p');let i=0;
+const t=setInterval(()=>{if(i>=lines.length){clearInterval(t);return}
+const s=document.createElement('span');s.className=lines[i][0];s.textContent=lines[i][1]+'\n';p.appendChild(s);i++},450)}
+</script>
+<p class="dim">Reproduce locally: <code>python3 compare.py</code> — zero keys, zero cost.
+Traces: one <code>gen_ai.invoke_agent</code> root, two <code>gen_ai.chat</code>,
+two <code>gen_ai.execute_tool</code> spans per run, sent to Sentry Agent Tracing.</p>
+</body></html>
